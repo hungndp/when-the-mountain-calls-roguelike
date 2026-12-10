@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When the Mountain Calls — The ASCII Roguelike</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; background:#0d1117; color:#e6edf3; font-family:ui-monospace,Menlo,Consolas,monospace; }
+  #app { max-width:1280px; margin:0 auto; padding:10px 14px; }
+  header { display:flex; align-items:baseline; gap:16px; flex-wrap:wrap; }
+  h1 { font-size:23px; margin:2px 0; letter-spacing:2px; color:#ffd97a; }
+  .sub { color:#9fb3c8; font-size:14px; }
+  .banner { background:#5a2d12; border:1px solid #e08a3c; color:#ffe1b8; padding:6px 10px; font-size:16px; font-weight:bold; margin:6px 0; }
+  main { display:flex; gap:14px; align-items:flex-start; }
+  .mapwrap { background:#11161f; border:2px solid var(--hue,#888); padding:8px 10px; }
+  .map { font-size:18.5px; line-height:1.1; margin:0; letter-spacing:2px; }
+  .tile { color:#8496ad; } .wall { color:var(--hue,#aab); font-weight:bold; }
+  .hazard { color:#ff9d5c; } .exit { color:#7ee787; font-weight:bold; } .clue { color:#ffd97a; font-weight:bold; }
+  .item { color:#79c0ff; font-weight:bold; } .foe { color:#ff7b72; font-weight:bold; }
+  .quest-foe { color:#ff3b30; background:#3a0d0d; } .player { color:#0d1117; background:#ffd97a; font-weight:bold; }
+  .legend { color:#9fb3c8; font-size:12.5px; margin-top:6px; max-width:560px; }
+  .panel { flex:1; min-width:380px; font-size:14.5px; line-height:1.38; }
+  .row { margin:5px 0; } .big { font-size:17px; } .dim { color:#9fb3c8; }
+  .quest { background:#1c2a1c; border-left:4px solid #7ee787; padding:6px 9px; }
+  .clue { background:#2a2410; border-left:4px solid #ffd97a; padding:6px 9px; }
+  .warn { color:#ffb86b; font-weight:bold; } .ok { color:#7ee787; }
+  .minimap { font-size:17px; margin:4px 0; } .mini { border:1px solid #445; padding:1px 5px; }
+  .mini.here { background:#ffd97a; color:#111; font-weight:bold; } .link { color:#667; }
+  .gear { background:#16202e; border-left:4px solid #79c0ff; padding:6px 9px; margin:6px 0; }
+  .log { background:#0a0e14; border:1px solid #2a3444; padding:6px 9px; font-size:13.5px; min-height:78px; }
+  .encounter { border:2px solid #ffd97a; background:#141b28; padding:8px 12px; margin-top:10px; }
+  .encounter h2 { margin:0 0 6px; font-size:19px; color:#ffd97a; }
+  .opts { display:grid; grid-template-columns:1fr 1fr; gap:4px 12px; font-size:14.5px; }
+  .keys { color:#9fb3c8; font-size:13px; margin-top:6px; }
+  footer { color:#8b9bb4; font-size:13.5px; margin-top:8px; border-top:1px solid #2a3444; padding-top:6px; }
+  .overlay { position:fixed; inset:0; background:rgba(4,6,10,.62); display:flex; align-items:center; justify-content:center; }
+  .card { background:#141b28; border:2px solid #ffd97a; max-width:760px; width:92%; padding:18px 24px; font-size:17px; line-height:1.5; }
+  .card h2 { margin:0 0 8px; color:#ffd97a; font-size:24px; }
+  .opt { background:#1c2738; border-left:4px solid #79c0ff; padding:5px 9px; margin:0; }
+  .opt.disabled { opacity:.45; border-left-color:#667; }
+</style>
+</head>
+<body>
+<div id="app" role="application" aria-label="When the Mountain Calls, an ASCII roguelike: cross nine seeded regions, do one quest, return through the changed pass"></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
