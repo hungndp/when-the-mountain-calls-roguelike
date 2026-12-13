@@ -1,7 +1,7 @@
-// Boot: seed from URL (?seed=, ?shot= for screenshots, daily seed), keyboard turns, render loop.
+// Boot: seed from URL (?seed=, ?shot= for screenshots, daily seed), keyboard+mouse turns, render loop.
 import { newRun } from './engine.js';
 import { render } from './render.js';
-import { handleKey } from './input.js';
+import { handleKey, handleClick } from './input.js';
 import { shotState } from './shots.js';
 import { dailySeed } from './rng.js';
 
@@ -19,6 +19,17 @@ function restart(seed) {
 document.addEventListener('keydown', (event) => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(event.key)) event.preventDefault();
   handleKey(state, ui, event.key, restart);
+  render(state, ui);
+});
+document.addEventListener('click', (event) => {
+  let tile = null;
+  const mapEl = event.target?.closest?.('.map');
+  if (mapEl) {
+    const rect = mapEl.getBoundingClientRect();
+    tile = { x: Math.floor(((event.clientX - rect.left) / rect.width) * 36),
+             y: Math.floor(((event.clientY - rect.top) / rect.height) * 15) };
+  }
+  handleClick(state, ui, event.target, tile);
   render(state, ui);
 });
 render(state, ui);

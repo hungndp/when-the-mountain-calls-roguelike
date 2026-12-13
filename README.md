@@ -1,4 +1,4 @@
-# When the Mountain Calls: The ASCII Roguelike — 9 regions · 14 foes · 24 gear · 10 encounter kinds · 3 quests
+# When the Mountain Calls: The ASCII Roguelike — 9 regions · 22 foes · 36 gear · 18 encounter kinds · 6 options · 9 quest variants · 16 achievements · 15 return mutations
 
 [![make.fun · u-quiet-falcon-97-8854-when-the-mountain-calls-the-360c3890](https://make.fun/badge/u-quiet-falcon-97-8854-when-the-mountain-calls-the-360c3890.svg)](https://make.fun/bounty/u-quiet-falcon-97-8854-when-the-mountain-calls-the-360c3890?utm_source=github&utm_medium=readme&utm_campaign=u-quiet-falcon-97-8854-when-the-mountain-calls-the-360c3890)
 [![rank](https://make.fun/badge/u-quiet-falcon-97-8854-when-the-mountain-calls-the-360c3890/hungndp/when-the-mountain-calls-roguelike/rank.svg)](https://make.fun/bounty/u-quiet-falcon-97-8854-when-the-mountain-calls-the-360c3890/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-quiet-falcon-97-8854-when-the-mountain-calls-the-360c3890)
@@ -11,25 +11,29 @@ Beast — with a **true clue** naming the real region and end of the pass where 
 
 ## Ledger
 
-- **9 regions**, each a distinct biome with its own walls, hazards, loot table, foe table and
-  (from Region 3) a gear gate: lantern/caves, boots/scree, rope/ford, cloak/ash, crampons/ice,
-  amulet/thin air, mail/summit cold.
-- **14 enemy types** with distinct behaviour: charger, thief, pack hunter, toll-bargainer, ambusher,
-  venom, weapon-mirror wraith, ranged, burrower, armored troll, ash imp, guardian beast, hermit, mule.
-- **24 gear pieces** across weapon/armor/tool/charm/pack slots with weight tradeoffs — capacity 14
+- **9 regions**, each a distinct biome with its own walls, hazards, loot/foe tables, weather cycle,
+  2 trap kinds and (from Region 3) a gear gate with an alternative: lantern/oil caves, boots/spikes
+  scree, rope/chalk ford, cloak/fur ash, crampons/spikes ice, amulet/sun-charm thin air, mail/fur summit.
+- **22 enemy types** with distinct behaviour: charger, thief, pack, toll-bargainer, ambusher, venom,
+  weapon-mirror, ranged, burrower, armored, guardian, hermit, mule, marmot caller (whistles kin),
+  lynx leaper (past armor), ford toad spitter, chest mimic, yeti chill, ash cultist hexer, scree ram
+  knockback, pine serpent constrictor.
+- **36 gear pieces** across weapon/armor/tool/charm/pack slots with weight tradeoffs — capacity 14
   means you cannot carry everything, so the pack you choose gates the dangers you can face.
-- **10 encounter kinds**; every ordinary foe opens a tactical choice — fight / flee / bargain /
-  use gear / terrain — with odds and costs computed from the gear actually carried.
-- **3 quest variants**, all implemented; finishing one turns you home through a **changed pass**
-  (rockfall, flood, storm, ash-fall, ice-melt, migrated foes — nine named mutations, all logged).
-- Permadeath with a run report, seed entry, daily seed, run history/best region, 8 achievements,
-  help/legend screen, message log, and a nine-region minimap.
+- **18 encounter kinds**; every ordinary foe opens **6 tactical options** — fight / flee / bargain /
+  use gear / terrain / study-mark — odds and costs computed from gear, weather and status effects.
+- **9 quest variants** (3 quests × 3 seed variants), all implemented; finishing one turns you home
+  through a **changed pass: 2 mutations per region, 15 mutation kinds**, all logged per region.
+- Weather cycles per region, 5 status effects (venom/chill/hex/blessed/bleeding), 6 trap kinds,
+  4 shrine blessings, 6 crafting recipes (C), 12 lore lines, keyboard **and mouse** (click to move,
+  click a foe/option), permadeath run report, seed/daily seed, history/best, **16 achievements**,
+  help/legend, message log, nine-region minimap.
 
 ## Play
 
 Open `game/index.html` via any static server (`node serve.ts`, then http://localhost:8080).
-Arrows/WASD move (a keyboard turn each), bump a foe for encounter choices 1–5, `U` use pack item,
-`X` cycle equipped gear, `D` drop heaviest, `H` help, `N` new seed, `Y` daily seed.
+Arrows/WASD or click move (a turn each), bump/click a foe for encounter choices 1–6 (or click one),
+`U` use pack item, `C` craft, `X` cycle equipped gear, `D` drop heaviest, `H` help, `N` new seed, `Y` daily.
 
 Source is split by job under `game/src/`: `data.js` (content tables), `world.js` (seeded pass +
 return mutation), `engine.js` (turns, encounters, gear gates, permadeath), `render.js` (ASCII map

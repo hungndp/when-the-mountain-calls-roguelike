@@ -14,11 +14,12 @@ export function shotState(name) {
     const state = newRun(seedForQuest('relic', 'falcon'));
     state.region = 2; state.pass.regions[2].visited = true; state.pass.regions[1].visited = true;
     state.player.x = 12; state.player.y = 7; state.player.hp = 19; state.player.gold = 9; state.turn = 41;
-    stockPack(state, ['sword', 'cloak', 'lantern', 'flask', 'rations', 'herbs'], { weapon: 'sword', armor: 'cloak', tool: 'lantern' });
-    state.banner = 'Region 3/9 — Lantern Caves (dark cave)';
+    stockPack(state, ['dagger', 'cloak', 'lantern', 'oil', 'spyglass', 'chalk', 'antidote'], { weapon: 'dagger', armor: 'cloak', tool: 'spyglass' });
+    state.player.status.venom = 2;
+    state.banner = 'Region 3/9 — Lantern Caves (dark cave) · traps: pit+dart';
     const foe = state.pass.regions[2].foes[0];
     foe.x = 13; foe.y = 7;
-    state.log.push('Gear found: Cave Lantern — the cave gate is open because you carried it.');
+    state.log.push('Gear found: Cave Lantern + Lamp Oil — either gates the cave dark. Spyglass: study marks +3.');
     openEncounter(state, foe);
     return state;
   }
@@ -27,9 +28,10 @@ export function shotState(name) {
     state.region = 5;
     for (let i = 0; i <= 5; i++) state.pass.regions[i].visited = true;
     state.player.x = 10; state.player.y = 7; state.player.hp = 16; state.turn = 96;
-    stockPack(state, ['spear', 'boots', 'rope', 'salt', 'rations'], { weapon: 'spear', armor: 'boots', tool: 'rope' });
-    state.banner = 'Region 6/9 — Ashen Terraces (ash terraces) — no Ash Cloak carried!';
-    state.log.push('Gate warning: ash wind drains HP without an Ash Cloak — push on or detour for gear?');
+    stockPack(state, ['crossbow', 'boots', 'spikes', 'salt', 'jerky', 'beads'], { weapon: 'crossbow', armor: 'boots', tool: 'spikes', charm: 'beads' });
+    state.player.status.hex = 3;
+    state.banner = 'Region 6/9 — Ashen Terraces (ash terraces) — no Ash Cloak/fur carried!';
+    state.log.push('Gate warning: ash drains HP without cloak/fur; a cultist hexed you — beads/antidote cure it.');
     state.log.push('You carry Shrine Salt: the curse can be broken when you reach the shrine.');
     return state;
   }
@@ -38,9 +40,9 @@ export function shotState(name) {
     state.region = 3;
     for (let i = 0; i < 9; i++) state.pass.regions[i].visited = true;
     state.player.x = 16; state.player.y = 7; state.player.hp = 13; state.turn = 210;
-    stockPack(state, ['staff', 'mail', 'pick', 'bell', 'herbs'], { weapon: 'staff', armor: 'mail', tool: 'pick', charm: 'bell' });
+    stockPack(state, ['hammer', 'fur', 'pick', 'suncharm', 'herbs'], { weapon: 'hammer', armor: 'fur', tool: 'pick', charm: 'suncharm' });
     completeQuest(state, 'The Called Beast is driven from the pass!');
-    state.log.push('Your Rock Pick can clear R rockfall; without it you detour through hazards.');
+    state.log.push('2 mutations/region logged above; Rock Pick clears R, fur gates ash+summit cold.');
     return state;
   }
   // death: play a doomed run forward until permadeath reports the outcome.
@@ -49,7 +51,9 @@ export function shotState(name) {
   for (let i = 0; i <= 6; i++) state.pass.regions[i].visited = true;
   state.player.x = 14; state.player.y = 7; state.player.hp = 2; state.turn = 158;
   stockPack(state, ['sling', 'rations'], { weapon: 'sling' });
-  state.stats = { kills: 5, bargains: 2, fled: 1, gearFound: 7, lowestHp: 2, regionsSeen: 7 };
+  state.stats = { kills: 5, bargains: 2, fled: 1, gearFound: 7, lowestHp: 2, regionsSeen: 7,
+    studied: 4, crafted: 2, lore: 3, traps: 3, shrines: 1, weatherSeen: 3, cured: 1 };
+  state.achievements = ['first-steps', 'halfway', 'mark-master', 'crafter', 'lore-reader', 'trapwise', 'weathered'];
   const foe = state.pass.regions[6].foes[0];
   foe.x = 15; foe.y = 7;
   openEncounter(state, foe);

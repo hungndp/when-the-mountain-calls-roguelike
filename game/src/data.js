@@ -1,17 +1,20 @@
-// Content tables: nine regions, fourteen enemies, twenty-four gear pieces, ten encounter kinds, three quests.
+// Content tables: 9 regions, 22 enemies, 36 gear pieces, 18 encounter kinds, 9 quest variants
+// (3 quests x 3 seed variants), 16 achievements, 15 return-mutation kinds, weather, 5 status
+// effects, 6 trap kinds, 4 shrine blessings, 6 crafting recipes, 12 lore lines.
 // Every table entry carries a mechanical hook, not just a name: biomes gate, gear trades off, enemies behave.
 export const REGIONS = [
-  { name: 'Pilgrim Steps', biome: 'foothill', floor: '.', wall: '#', hazard: '~', gate: null, hue: '#9db38a', loot: ['rope', 'rations', 'sling'], foes: ['goat', 'crow'] },
-  { name: 'Pinefall Hollow', biome: 'pine forest', floor: '.', wall: 'T', hazard: '%', gate: null, hue: '#6fae6a', loot: ['axe', 'lantern', 'herbs'], foes: ['wolf', 'crow', 'bandit'] },
-  { name: 'Lantern Caves', biome: 'dark cave', floor: '.', wall: '#', hazard: 'o', gate: { gear: 'lantern', label: 'dark: no lantern = ambushes', cost: 'ambush risk' }, hue: '#8a7fd6', loot: ['pick', 'salt', 'shield'], foes: ['bat', 'spider', 'wraith'] },
-  { name: 'Scree of Bells', biome: 'scree slope', floor: ':', wall: '^', hazard: '*', gate: { gear: 'boots', label: 'loose scree: no boots = stamina drain', cost: '-1 stamina/step' }, hue: '#c9a86a', loot: ['boots', 'spear', 'rations'], foes: ['goat', 'eagle', 'bandit'] },
-  { name: 'The Drowned Ford', biome: 'river ford', floor: '.', wall: '#', hazard: '~', gate: { gear: 'rope', label: 'deep water: no rope = swept back', cost: 'washed to bank' }, hue: '#5aa7c9', loot: ['cloak', 'herbs', 'amulet'], foes: ['eel', 'wolf', 'troll'] },
-  { name: 'Ashen Terraces', biome: 'ash terraces', floor: '.', wall: '#', hazard: 'x', gate: { gear: 'cloak', label: 'ash wind: no cloak = HP drain', cost: '-1 HP/6 turns' }, hue: '#d08a5a', loot: ['mail', 'flask', 'salt'], foes: ['imp', 'bandit', 'spider'] },
-  { name: 'Glass Icefield', biome: 'icefield', floor: '.', wall: '#', hazard: '=', gate: { gear: 'crampons', label: 'black ice: no crampons = slides', cost: 'slide 2 tiles' }, hue: '#a8d8e8', loot: ['crampons', 'bow', 'flask'], foes: ['wolf', 'eagle', 'wraith'] },
-  { name: 'Shrine of Thin Air', biome: 'high shrine', floor: '.', wall: '#', hazard: '+', gate: { gear: 'amulet', label: 'thin air: no amulet = weak strikes', cost: '-2 attack' }, hue: '#e0d28a', loot: ['sword', 'amulet', 'herbs'], foes: ['wraith', 'imp', 'troll'] },
-  { name: 'Summit of the Call', biome: 'summit', floor: '.', wall: '^', hazard: '*', gate: { gear: 'mail', label: 'summit cold: no mail = HP drain', cost: '-1 HP/6 turns' }, hue: '#e8eef2', loot: ['sword', 'flask', 'shield'], foes: ['troll', 'eagle', 'beast'] },
+  { name: 'Pilgrim Steps', biome: 'foothill', floor: '.', wall: '#', hazard: '~', gate: null, hue: '#9db38a', loot: ['rope', 'rations', 'sling', 'dagger', 'chalk'], foes: ['goat', 'crow', 'marmot'], weather: ['clear', 'breeze', 'drizzle'], traps: ['snare', 'bellwire'] },
+  { name: 'Pinefall Hollow', biome: 'pine forest', floor: '.', wall: 'T', hazard: '%', gate: null, hue: '#6fae6a', loot: ['axe', 'lantern', 'herbs', 'jerky', 'oil'], foes: ['wolf', 'crow', 'bandit', 'serpent'], weather: ['pine shade', 'rain', 'mist'], traps: ['snare', 'thorn'] },
+  { name: 'Lantern Caves', biome: 'dark cave', floor: '.', wall: '#', hazard: 'o', gate: { gear: 'lantern', alt: 'oil', label: 'dark: no lantern/oil = ambushes', cost: 'ambush risk' }, hue: '#8a7fd6', loot: ['pick', 'salt', 'shield', 'antidote', 'beads'], foes: ['bat', 'spider', 'wraith', 'mimic'], weather: ['still dark', 'drip', 'cold draft'], traps: ['pit', 'dart'] },
+  { name: 'Scree of Bells', biome: 'scree slope', floor: ':', wall: '^', hazard: '*', gate: { gear: 'boots', alt: 'spikes', label: 'loose scree: no boots/spikes = stamina drain', cost: '-1 stamina/step' }, hue: '#c9a86a', loot: ['boots', 'spear', 'rations', 'hammer', 'spyglass'], foes: ['goat', 'eagle', 'bandit', 'ram', 'marmot'], weather: ['sun', 'gusts', 'dust'], traps: ['rockdrop', 'snare'] },
+  { name: 'The Drowned Ford', biome: 'river ford', floor: '.', wall: '#', hazard: '~', gate: { gear: 'rope', alt: 'chalk', label: 'deep water: no rope/chalk-marked ford = swept back', cost: 'washed to bank' }, hue: '#5aa7c9', loot: ['cloak', 'herbs', 'amulet', 'crossbow', 'antidote'], foes: ['eel', 'wolf', 'troll', 'toad'], weather: ['river mist', 'rain', 'flood pulse'], traps: ['pit', 'thorn'] },
+  { name: 'Ashen Terraces', biome: 'ash terraces', floor: '.', wall: '#', hazard: 'x', gate: { gear: 'cloak', alt: 'fur', label: 'ash wind: no cloak/fur = HP drain', cost: '-1 HP/6 turns' }, hue: '#d08a5a', loot: ['mail', 'flask', 'salt', 'oil', 'fur'], foes: ['imp', 'bandit', 'spider', 'cultist'], weather: ['ash fall', 'hot wind', 'ember drift'], traps: ['dart', 'rockdrop'] },
+  { name: 'Glass Icefield', biome: 'icefield', floor: '.', wall: '#', hazard: '=', gate: { gear: 'crampons', alt: 'spikes', label: 'black ice: no crampons/spikes = slides', cost: 'slide 2 tiles' }, hue: '#a8d8e8', loot: ['crampons', 'bow', 'flask', 'spikes', 'fur'], foes: ['wolf', 'eagle', 'wraith', 'lynx', 'yeti'], weather: ['snow', 'whiteout', 'hard frost'], traps: ['pit', 'rockdrop'] },
+  { name: 'Shrine of Thin Air', biome: 'high shrine', floor: '.', wall: '#', hazard: '+', gate: { gear: 'amulet', alt: 'suncharm', label: 'thin air: no amulet/sun charm = weak strikes', cost: '-2 attack' }, hue: '#e0d28a', loot: ['sword', 'amulet', 'herbs', 'suncharm', 'beads'], foes: ['wraith', 'imp', 'troll', 'cultist', 'yeti'], weather: ['thin wind', 'sun glare', 'bell calm'], traps: ['bellwire', 'thorn'] },
+  { name: 'Summit of the Call', biome: 'summit', floor: '.', wall: '^', hazard: '*', gate: { gear: 'mail', alt: 'fur', label: 'summit cold: no mail/fur = HP drain', cost: '-1 HP/6 turns' }, hue: '#e8eef2', loot: ['sword', 'flask', 'shield', 'hammer', 'crossbow'], foes: ['troll', 'eagle', 'beast', 'lynx', 'ram'], weather: ['summit gale', 'clear cold', 'storm'], traps: ['rockdrop', 'dart'] },
 ];
-// ai: chase | pack | ranged | ambush | armored | venom | thief | charger | burrow | mirror | guardian
+// ai: charger thief pack bargain ambush venom mirror ranged burrow armored guardian
+//     caller leaper spitter mimic chill hexer knockback constrictor (22 foes, each behaves)
 export const ENEMIES = {
   goat:   { glyph: 'g', name: 'Bell Goat', hp: 6, atk: 2, ai: 'charger', note: 'charges in a straight line: sidestep it', loot: 'rations' },
   crow:   { glyph: 'c', name: 'Coin Crow', hp: 4, atk: 1, ai: 'thief', note: 'steals gold, then flees: bargain cheap', loot: 'gold' },
@@ -27,6 +30,14 @@ export const ENEMIES = {
   beast:  { glyph: 'B', name: 'The Called Beast', hp: 26, atk: 6, ai: 'guardian', note: 'guards the summit goal; fears bells/salt', loot: 'sword' },
   hermit: { glyph: 'h', name: 'Bell Hermit', hp: 8, atk: 1, ai: 'bargain', note: 'trades a true hint for food', loot: 'herbs' },
   mule:   { glyph: 'm', name: 'Lost Mule', hp: 10, atk: 1, ai: 'charger', note: 'panics toward hazards: calm it with rations', loot: 'rations' },
+  marmot: { glyph: 'M', name: 'Marmot Caller', hp: 6, atk: 1, ai: 'caller', note: 'whistles kin in: kill/mark it before the pack answers', loot: 'jerky' },
+  lynx:   { glyph: 'L', name: 'Lynx Leaper', hp: 9, atk: 4, ai: 'leaper', note: 'leaps past armor: terrain/high ground blunts it', loot: 'fur' },
+  toad:   { glyph: 'f', name: 'Ford Toad', hp: 8, atk: 2, ai: 'spitter', note: 'spits venom from 2 tiles: antidote or close fast', loot: 'antidote' },
+  mimic:  { glyph: 'C', name: 'Chest Mimic', hp: 12, atk: 4, ai: 'mimic', note: 'pretends to be loot: study it first, hammer cracks it', loot: 'gold' },
+  yeti:   { glyph: 'Y', name: 'Yeti Chill', hp: 16, atk: 4, ai: 'chill', note: 'its cold chills you (-atk): fur/sun charm resist', loot: 'fur' },
+  cultist:{ glyph: 'k', name: 'Ash Cultist', hp: 10, atk: 3, ai: 'hexer', note: 'hexes you (-def, dearer bargains): beads break it', loot: 'beads' },
+  ram:    { glyph: 'r', name: 'Scree Ram', hp: 13, atk: 4, ai: 'knockback', note: 'butts you back a tile: fight with a wall behind you', loot: 'hammer' },
+  serpent:{ glyph: 'S', name: 'Pine Serpent', hp: 10, atk: 3, ai: 'constrictor', note: 'constricts stamina each hit: dagger cuts free', loot: 'antidote' },
 };
 // slot: weapon | armor | tool | charm | pack. weight forces choices: capacity is small on purpose.
 export const GEAR = {
@@ -54,20 +65,77 @@ export const GEAR = {
   map:      { glyph: '?', name: 'Clue Map', slot: 'charm', wt: 1, note: 'marks quest region on minimap' },
   key:      { glyph: '-', name: 'Shrine Key', slot: 'tool', wt: 1, note: 'opens shrine doors' },
   blanket:  { glyph: '_', name: 'Wool Blanket', slot: 'pack', wt: 2, use: 'rest safely', note: 'rest: heal, time passes' },
+  dagger:   { glyph: '-', name: 'Mark Dagger', slot: 'weapon', atk: 2, wt: 1, note: '+2 atk, +3 vs a studied/marked foe, cuts constriction' },
+  hammer:   { glyph: 't', name: 'Scree Hammer', slot: 'weapon', atk: 3, wt: 3, note: '+3 atk, cracks armor/mimics like ranged gear' },
+  crossbow: { glyph: '}', name: 'Ford Crossbow', slot: 'weapon', atk: 4, wt: 3, note: '+4 atk, beats armor at range, heavy' },
+  fur:      { glyph: '(', name: 'Yeti Fur Armor', slot: 'armor', def: 2, wt: 2, note: '+2 def, ash/summit/chill-proof (gate alternative)' },
+  oil:      { glyph: '!', name: 'Lamp Oil', slot: 'pack', wt: 1, use: 'burn foe 6 / light caves', note: 'encounter burn 6; carried oil gates cave dark' },
+  antidote: { glyph: ',', name: 'Toad Antidote', slot: 'pack', wt: 1, use: 'cure venom/chill/hex', note: 'press U: clears status effects' },
+  jerky:    { glyph: '%', name: 'Marmot Jerky', slot: 'pack', wt: 1, use: 'heal 3 + stamina 4', note: 'press U / bargain food' },
+  spyglass: { glyph: 'o', name: 'Brass Spyglass', slot: 'tool', wt: 1, note: 'study marks harder (+3) and reveals foe weakness' },
+  spikes:   { glyph: '*', name: 'Climbing Spikes', slot: 'tool', wt: 1, note: 'scree/ice gate alternative, trap-safe footing' },
+  suncharm: { glyph: '"', name: 'Sun Charm', slot: 'charm', wt: 1, note: 'thin-air gate alternative, resists chill/hex' },
+  beads:    { glyph: 'o', name: 'Prayer Beads', slot: 'charm', wt: 1, note: 'hex-proof, shrine blessings last longer' },
+  chalk:    { glyph: ';', name: 'Trail Chalk', slot: 'tool', wt: 1, note: 'marks ford/traps: flee +10%, traps revealed' },
 };
+// 3 quests x 3 seed variants = 9 quest variants; the seed picks quest AND variant.
 export const QUESTS = [
-  { id: 'relic', title: 'RECOVER THE RELIC', goal: 'the Sun Relic (*)', verb: 'take the Sun Relic, then return to Region 1' },
-  { id: 'curse', title: 'BREAK THE CURSE', goal: 'the Cursed Shrine (+)', verb: 'reach the shrine with Shrine Salt, then return' },
-  { id: 'beast', title: 'DRIVE OUT THE BEAST', goal: 'the Called Beast (B)', verb: 'drive out the Beast (bell/salt help), then return' },
+  { id: 'relic', title: 'RECOVER THE RELIC', goal: 'the Sun Relic (*)', verb: 'take the Sun Relic, then return to Region 1',
+    variants: ['the Sun Relic fell from a pilgrim shrine', 'a thief hid the Sun Relic high up', 'the Sun Relic calls in dreams'] },
+  { id: 'curse', title: 'BREAK THE CURSE', goal: 'the Cursed Shrine (+)', verb: 'reach the shrine with Shrine Salt, then return',
+    variants: ['ash prayers cursed the shrine', 'the bell tolls backwards at night', 'thin air whispers the curse'] },
+  { id: 'beast', title: 'DRIVE OUT THE BEAST', goal: 'the Called Beast (B)', verb: 'drive out the Beast (bell/salt help), then return',
+    variants: ['the Beast blocks the summit road', 'the Beast answers every bell', 'the Beast hunts toll-takers'] },
 ];
 export const ENCOUNTER_KINDS = [
   'ordinary foe', 'toll demand', 'ambush', 'pack hunt', 'ranged harassment',
   'hazard duel', 'thief snatch', 'guardian stand', 'panicked animal', 'hermit trade',
+  'caller whistle', 'leaper pounce', 'spitter volley', 'mimic reveal', 'chill aura',
+  'hex rite', 'ram charge', 'constrictor coil',
 ];
 export const ACHIEVEMENTS = [
   ['first-steps', 'First Steps: reach Region 3'], ['halfway', 'Halfway Up: reach Region 5'],
   ['summit', 'Summit: reach Region 9'], ['quest-done', 'Quest Done: turn for home'],
   ['returned', 'Returned: finish a run alive'], ['bargainer', 'Bargainer: settle 3 encounters'],
   ['light-pack', 'Light Pack: win carrying under 8 weight'], ['no-death', 'Unbroken: win without dropping below 5 HP'],
+  ['mark-master', 'Mark Master: study/mark 3 foes'], ['crafter', 'Crafter: craft 2 recipes (C)'],
+  ['shrine-blessed', 'Shrine-Blessed: take a shrine blessing'], ['lore-reader', 'Lore Reader: read 3 lore stones'],
+  ['trapwise', 'Trapwise: survive 3 traps'], ['hexbreaker', 'Hexbreaker: cure a status effect'],
+  ['weathered', 'Weathered: cross 3 weather changes'], ['changed-pass', 'Changed Pass: return through 2 mutations/region'],
+];
+// 15 return-mutation kinds; every region takes TWO on the way back (logged per region).
+export const MUTATIONS = [
+  'rockfall', 'flood', 'storm', 'migration', 'ice-melt', 'ash-fall', 'bell-toll', 'beast-tracks',
+  'landslide', 'pine-fall', 'ford-rise', 'cave-in', 'whiteout', 'ember-rain', 'shrine-dark',
+];
+export const STATUS_EFFECTS = ['venom', 'chill', 'hex', 'blessed', 'bleeding'];
+export const TRAPS = {
+  snare: { glyph: '^', name: 'snare trap', note: '-3 stamina unless chalk/spikes' },
+  pit: { glyph: 'O', name: 'pit trap', note: '-2 HP, climb out' },
+  thorn: { glyph: '#', name: 'thorn trap', note: 'bleeding unless cloak/fur' },
+  dart: { glyph: '>', name: 'dart trap', note: '-2 HP unless shield' },
+  rockdrop: { glyph: 'R', name: 'rockdrop trap', note: '-3 HP unless mail/fur' },
+  bellwire: { glyph: 'o', name: 'bellwire trap', note: 'wakes every foe here' },
+};
+export const SHRINE_BLESSINGS = [
+  ['wind', 'Wind Blessing: +6 stamina, flee +10%'], ['stone', 'Stone Blessing: +2 def for 20 turns'],
+  ['sun', 'Sun Blessing: heal 8, clears chill/hex'], ['bell', 'Bell Blessing: foes bargain 2 gold cheaper'],
+];
+// Crafting (C key): 6 recipes from pack ingredients.
+export const RECIPES = [
+  { id: 'antidote', needs: ['herbs', 'salt'], label: 'herbs+salt -> Toad Antidote' },
+  { id: 'flask', needs: ['oil', 'rations'], label: 'oil+rations -> Ember Flask' },
+  { id: 'jerky', needs: ['rations', 'salt'], label: 'rations+salt -> Marmot Jerky' },
+  { id: 'chalk', needs: ['salt', 'herbs'], label: 'salt+herbs -> Trail Chalk' },
+  { id: 'beads', needs: ['gold', 'herbs'], label: 'gold+herbs -> Prayer Beads' },
+  { id: 'blanket', needs: ['fur', 'rations'], label: 'fur+rations -> Wool Blanket' },
+];
+export const LORE = [
+  'Lore: the pass was nine shrines before it was a road.', 'Lore: bells were hung so goats could find home in fog.',
+  'Lore: a lantern left burning means a pilgrim still climbs.', 'Lore: scree remembers every footstep; walk soft.',
+  'Lore: the ford takes a toll in rope, gold, or breath.', 'Lore: ash terraces were gardens before the burning.',
+  'Lore: black ice sings under crampons at dawn.', 'Lore: thin air makes honest people of liars.',
+  'Lore: the summit call is your own name, almost.', 'Lore: marmots whistle the weather a day early.',
+  'Lore: a chest that breathes is never a chest.', 'Lore: chalk marks outlive the hand that drew them.',
 ];
 export const CREDITS = 'Credits: original ASCII art & code, no external assets — every glyph drawn by this game.';
