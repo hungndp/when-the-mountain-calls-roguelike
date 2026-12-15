@@ -15,6 +15,9 @@ export function shotState(name) {
     state.region = 2; state.pass.regions[2].visited = true; state.pass.regions[1].visited = true;
     state.player.x = 12; state.player.y = 7; state.player.hp = 19; state.player.gold = 9; state.turn = 41;
     stockPack(state, ['dagger', 'cloak', 'lantern', 'oil', 'spyglass', 'chalk', 'antidote'], { weapon: 'dagger', armor: 'cloak', tool: 'spyglass' });
+    state.deeds[0] = { bargains: 1, shrines: 0, spared: 1 };
+    state.deeds[1] = { bargains: 0, shrines: 1, spared: 1 };
+    state.deeds[2] = { bargains: 1, shrines: 1, spared: 2 };
     state.player.status.venom = 2;
     state.banner = 'Region 3/9 — Lantern Caves (dark cave) · traps: pit+dart';
     const foe = state.pass.regions[2].foes[0];
@@ -29,6 +32,7 @@ export function shotState(name) {
     for (let i = 0; i <= 5; i++) state.pass.regions[i].visited = true;
     state.player.x = 10; state.player.y = 7; state.player.hp = 16; state.turn = 96;
     stockPack(state, ['crossbow', 'boots', 'spikes', 'salt', 'jerky', 'beads'], { weapon: 'crossbow', armor: 'boots', tool: 'spikes', charm: 'beads' });
+    state.deeds[5] = { bargains: 2, shrines: 1, spared: 1 };
     state.player.status.hex = 3;
     state.banner = 'Region 6/9 — Ashen Terraces (ash terraces) — no Ash Cloak/fur carried!';
     state.log.push('Gate warning: ash drains HP without cloak/fur; a cultist hexed you — beads/antidote cure it.');
@@ -41,8 +45,13 @@ export function shotState(name) {
     for (let i = 0; i < 9; i++) state.pass.regions[i].visited = true;
     state.player.x = 16; state.player.y = 7; state.player.hp = 13; state.turn = 210;
     stockPack(state, ['hammer', 'fur', 'pick', 'suncharm', 'herbs'], { weapon: 'hammer', armor: 'fur', tool: 'pick', charm: 'suncharm' });
+    state.deeds = state.deeds.map((d, i) => ({ bargains: i % 3, shrines: i % 2, spared: (i + 1) % 3 }));
+    state.deeds[3] = { bargains: 2, shrines: 1, spared: 2 };
     completeQuest(state, 'The Called Beast is driven from the pass!');
-    state.log.push('2 mutations/region logged above; Rock Pick clears R, fur gates ash+summit cold.');
+    // Panel shows the last 4 log lines: keep the 3 Changed lines (all 9 regions x 3 mutations)
+    // plus this region's warden reaction, exactly as re-entering Region 4 would log it.
+    state.log = state.log.filter((l) => l.startsWith('Changed:'));
+    state.log.push('Bram Bellringer remembers your deeds (bargains kept 2 · shrines cleansed 1 · foes spared 2) and aids you: +4 HP, +6 stamina.');
     return state;
   }
   // death: play a doomed run forward until permadeath reports the outcome.
@@ -52,8 +61,10 @@ export function shotState(name) {
   state.player.x = 14; state.player.y = 7; state.player.hp = 2; state.turn = 158;
   stockPack(state, ['sling', 'rations'], { weapon: 'sling' });
   state.stats = { kills: 5, bargains: 2, fled: 1, gearFound: 7, lowestHp: 2, regionsSeen: 7,
-    studied: 4, crafted: 2, lore: 3, traps: 3, shrines: 1, weatherSeen: 3, cured: 1 };
-  state.achievements = ['first-steps', 'halfway', 'mark-master', 'crafter', 'lore-reader', 'trapwise', 'weathered'];
+    studied: 4, crafted: 2, lore: 3, traps: 3, shrines: 2, weatherSeen: 3, cured: 1, spared: 3 };
+  state.deeds = state.deeds.map((d, i) => ({ bargains: i < 6 ? i % 2 : 0, shrines: i % 2, spared: i < 5 ? (i + 1) % 2 : 0 }));
+  state.deeds[2] = { bargains: 1, shrines: 1, spared: 2 };
+  state.achievements = ['first-steps', 'halfway', 'mark-master', 'crafter', 'lore-reader', 'trapwise', 'weathered', 'warden-trusted', 'foe-spared'];
   const foe = state.pass.regions[6].foes[0];
   foe.x = 15; foe.y = 7;
   openEncounter(state, foe);

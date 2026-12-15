@@ -1,12 +1,13 @@
-// World generation: a seeded pass of nine connected regions, one quest (of 9 seed variants),
-// one true clue, gated loot, per-region weather cycles, 2 trap kinds/region, shrines, lore stones.
-import { REGIONS, ENEMIES, GEAR, QUESTS, MUTATIONS, LORE } from './data.js';
+// World generation: a seeded pass of nine connected regions, one quest (of 12 seed variants),
+// one true clue, gated loot, per-region weather cycles, 2 trap kinds/region, shrines, lore
+// stones, and one named warden per region who remembers your deeds on the way back.
+import { REGIONS, ENEMIES, GEAR, QUESTS, MUTATIONS, LORE, WARDENS } from './data.js';
 import { makeRng, hashSeed } from './rng.js';
 export const W = 36, H = 15;
 export function questForSeed(seed) {
   const h = hashSeed(String(seed));
   const base = QUESTS[h % 3];
-  const variant = Math.floor(h / 3) % 3; // 3 quests x 3 variants = 9 quest variants
+  const variant = Math.floor(h / 3) % 4; // 3 quests x 4 variants = 12 quest variants
   return { ...base, variant, variantText: base.variants[variant] };
 }
 
@@ -70,8 +71,10 @@ export function generatePass(seed) {
     const traps = def.traps.map((kind) => ({ kind, ...freeTile(rng, grid, def, taken), sprung: false }));
     const lore = { text: LORE[(i + (hashSeed(String(seed)) % 3)) % LORE.length], ...freeTile(rng, grid, def, taken), read: false };
     const shrine = i % 2 === 1 ? { ...freeTile(rng, grid, def, taken), used: false } : null;
+    // One named warden per region (glyph Q): bump it to hear what it remembers of you.
+    const warden = { ...WARDENS[i], ...freeTile(rng, grid, def, taken), reacted: false };
     const weatherAt = rng.int(0, def.weather.length - 1);
-    return { def, grid, items, foes, traps, lore, shrine, weatherAt, entryY: path[0][1], exitY: path[path.length - 1][1], visited: i === 0, changed: [] };
+    return { def, grid, items, foes, traps, lore, shrine, warden, weatherAt, entryY: path[0][1], exitY: path[path.length - 1][1], visited: i === 0, changed: [] };
   });
   // Quest goal + true clue: the clue names the real region and a real landmark direction.
   const qr = regions[questRegion];
@@ -86,19 +89,20 @@ export function generatePass(seed) {
   regions[clueRegion].grid[cluePos.y][cluePos.x] = '?';
   return { seed: String(seed), quest, questRegion, clue, clueRegion, regions, goalPos };
 }
-// Return journey: the pass changes TWICE per region. 15 mutation kinds; each region takes a
-// primary + a secondary kind, tiles rewrite, foes migrate, and every change is logged by name.
+// Return journey: the pass changes THREE times per region. 21 mutation kinds; each region
+// takes three kinds, tiles rewrite, foes migrate, and every change is logged by name.
 const MUTATION_TILE = { flood: '~', 'ice-melt': '~', 'ford-rise': '~', 'ash-fall': 'x', 'ember-rain': 'x',
-  storm: '%', whiteout: '=', 'pine-fall': 'T', 'shrine-dark': 'o', 'bell-toll': 'o', 'beast-tracks': '*' };
+  storm: '%', whiteout: '=', 'pine-fall': 'T', 'shrine-dark': 'o', 'bell-toll': 'o', 'beast-tracks': '*',
+  'goat-herd': 'g', 'wisp-lights': ':', 'shrine-bell': '+', 'ford-ice': '=', 'pine-smoke': '%', 'summit-aurora': '*' };
 export function mutatePassForReturn(pass, rng) {
   const changes = [];
   pass.regions.forEach((region, i) => {
-    const kinds = [MUTATIONS[i % MUTATIONS.length], MUTATIONS[(i + 6) % MUTATIONS.length]];
+    const kinds = [MUTATIONS[i % 21], MUTATIONS[(i + 7) % 21], MUTATIONS[(i + 14) % 21]];
     region.changed = kinds;
     let n = 0;
     for (const kind of kinds) {
       let placed = 0;
-      for (let t = 0; t < 60 && placed < 6; t++) {
+      for (let t = 0; t < 60 && placed < 4; t++) {
         const x = rng.int(3, W - 4), y = rng.int(2, H - 3);
         if (region.grid[y][x] !== region.def.floor) continue;
         region.grid[y][x] = MUTATION_TILE[kind] || 'R';
@@ -107,7 +111,7 @@ export function mutatePassForReturn(pass, rng) {
     }
     region.foes.forEach((foe) => { foe.x = Math.max(2, Math.min(W - 3, foe.x + rng.int(-5, 5))); foe.awake = true; });
     if (i > 0 && i < 8) region.foes.push({ kind: region.def.foes[0], x: rng.int(4, W - 5), y: rng.int(3, H - 4), hp: ENEMIES[region.def.foes[0]].hp, awake: true, migrated: true });
-    changes.push(`Region ${i + 1} ${region.def.name}: ${kinds[0]}+${kinds[1]} (${n} tiles, foes migrated)`);
+    changes.push(`R${i + 1} ${region.def.name}: ${kinds.join('+')} (${n} tiles)`);
   });
   return changes;
 }

@@ -1,7 +1,8 @@
 // Engine: keyboard+mouse turns, gear-gated danger (with gate alternatives), ordinary encounters
 // with SIX tactical options, weather cycles, 5 status effects, traps, shrine blessings, crafting,
-// lore stones, permadeath with a run report, and the twice-changed pass on the return journey.
-import { ENEMIES, GEAR, ACHIEVEMENTS, TRAPS, SHRINE_BLESSINGS, RECIPES } from './data.js';
+// lore stones, permadeath with a run report, the thrice-changed pass on the return journey, and
+// 9 named wardens who remember 27 counted deeds (bargains kept / shrines cleansed / foes spared).
+import { ENEMIES, GEAR, ACHIEVEMENTS, TRAPS, SHRINE_BLESSINGS, RECIPES, WARDENS } from './data.js';
 import { generatePass, mutatePassForReturn, W, H } from './world.js';
 import { makeRng } from './rng.js';
 
@@ -15,7 +16,9 @@ export function newRun(seed) {
     log: [`Seed "${seed}" — one quest: ${pass.quest.title} (${pass.quest.variantText}).`, pass.clue,
       'Arrows/WASD or click move (a turn each). Bump a foe for 6 choices. C craft · H help.'],
     encounter: null, stats: { kills: 0, bargains: 0, fled: 0, gearFound: 0, lowestHp: 24, regionsSeen: 1,
-      studied: 0, crafted: 0, lore: 0, traps: 0, shrines: 0, weatherSeen: 0, cured: 0 },
+      studied: 0, crafted: 0, lore: 0, traps: 0, shrines: 0, weatherSeen: 0, cured: 0, spared: 0 },
+    // 27 deed counters: 9 wardens x 3 deed types (bargains kept, shrines cleansed, foes spared).
+    deeds: WARDENS.map(() => ({ bargains: 0, shrines: 0, spared: 0 })),
     banner: '', report: null, achievements: loadMeta().achievements,
   };
   return state;
@@ -52,6 +55,23 @@ export function statusLine(state) {
   return on.length ? on.join(' · ') : 'none';
 }
 function say(state, msg) { state.log.push(msg); if (state.log.length > 40) state.log.shift(); }
+// Warden memory: every deed is counted against the CURRENT region's warden and named in the log,
+// so the panel, the return reaction and the death report all read the same 27 counters.
+export function deedLine(state, i) {
+  const d = state.deeds[i];
+  return `bargains kept ${d.bargains} · shrines cleansed ${d.shrines} · foes spared ${d.spared}`;
+}
+export function deedsTotal(state) {
+  return state.deeds.reduce((s, d) => s + d.bargains + d.shrines + d.spared, 0);
+}
+function recordDeed(state, type) {
+  const i = state.region, d = state.deeds[i];
+  d[type]++;
+  if (type === 'spared') { state.stats.spared++; if (state.stats.spared >= 3) unlock(state, 'foe-spared'); }
+  say(state, `${WARDENS[i].name} remembers: ${deedLine(state, i)} (27 deed counters: 9 wardens x 3).`);
+  if (d.bargains + d.shrines + d.spared >= 3) unlock(state, 'warden-trusted');
+  if (deedsTotal(state) >= 9) unlock(state, 'deed-keeper');
+}
 function region(state) { return state.pass.regions[state.region]; }
 function tileAt(state, x, y) { return region(state).grid[y]?.[x] ?? '#'; }
 function foeAt(state, x, y) { return region(state).foes.find((f) => f.hp > 0 && f.x === x && f.y === y); }
@@ -69,23 +89,30 @@ export function encounterOptions(state, foe) {
   if (foe.marked) fightNote += `; MARKED +${foe.marked} dmg${state.equipped.weapon === 'dagger' ? ', dagger +3 more' : ''}`;
   if (def.ai === 'caller') fightNote += '; it whistles kin in if this drags';
   if (def.ai === 'mimic' && !foe.marked) fightNote += '; unstudied mimic — study first?';
+  if (def.ai === 'golem' && ['mace', 'hammer'].includes(state.equipped.weapon)) fightNote += '; your mace/hammer cracks stone (+4)';
+  else if (def.ai === 'golem') fightNote += '; stone shrugs off blades — mace/hammer/terrain';
+  if (def.ai === 'snatcher' && state.equipped.weapon === 'whip') fightNote += '; whip drags it down (+3)';
+  if (def.ai === 'gaze') fightNote += hasGear(state, 'mirror') || state.equipped.armor === 'pavise' ? '; mirror/pavise turns its gaze aside' : '; its gaze stiffens you — mirror/pavise would help';
+  if (def.ai === 'blink' && !foe.marked) fightNote += '; it blinks away — study/mark pins it';
+  if (def.ai === 'mender') fightNote += '; it mends its kin — drop it first';
   let bargainCost = def.ai === 'bargain' ? 4 : def.ai === 'thief' ? 2 : 5;
   if (state.player.status?.hex > 0) bargainCost += 2;
   if (state.player.blessing === 'bell') bargainCost = Math.max(1, bargainCost - 2);
   const gearId = hasGear(state, 'flask') ? 'flask' : hasGear(state, 'oil') ? 'oil'
     : hasGear(state, 'salt') && ['beast', 'wraith', 'cultist'].includes(foe.kind) ? 'salt'
-    : hasGear(state, 'bell') && ['goat', 'beast', 'mule', 'marmot'].includes(foe.kind) ? 'bell'
+    : hasGear(state, 'bell') && ['goat', 'beast', 'mule', 'marmot', 'siren'].includes(foe.kind) ? 'bell'
     : hasGear(state, 'antidote') && (state.player.status?.venom > 0 || state.player.status?.hex > 0) ? 'antidote'
-    : hasGear(state, 'jerky') ? 'jerky' : hasGear(state, 'rations') ? 'rations' : null;
+    : hasGear(state, 'tinderbox') ? 'tinderbox'
+    : hasGear(state, 'jerky') ? 'jerky' : hasGear(state, 'honey') ? 'honey' : hasGear(state, 'rations') ? 'rations' : null;
   const nearHazard = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => '~%*x='.includes(tileAt(state, foe.x + dx, foe.y + dy)));
-  const fleePct = 55 + state.player.stamina + (hasGear(state, 'chalk') ? 10 : 0) + (state.player.blessing === 'wind' ? 10 : 0);
+  const fleePct = 55 + state.player.stamina + (hasGear(state, 'chalk') ? 10 : 0) + (hasGear(state, 'feather') ? 5 : 0) + (state.player.blessing === 'wind' ? 10 : 0);
   const markBonus = hasGear(state, 'spyglass') ? 3 : 2;
   return [
     { key: '1', id: 'fight', label: `FIGHT — ${fightNote}` },
-    { key: '2', id: 'flee', label: `FLEE — ${fleePct}% clean${hasGear(state, 'chalk') ? ' (chalk +10%)' : ''}, else ${def.atk} dmg; costs 3 stamina` },
+    { key: '2', id: 'flee', label: `FLEE — ${fleePct}% clean${hasGear(state, 'chalk') ? ' (chalk +10%)' : ''}${hasGear(state, 'feather') ? ' (feather +5%)' : ''}, else ${def.atk} dmg; a clean flee spares the foe (warden counts it)` },
     { key: '3', id: 'bargain', label: `BARGAIN — pay ${bargainCost} gold (you have ${state.player.gold})${def.ai === 'bargain' ? ', it prefers this' : ''}${state.player.status?.hex > 0 ? ' (hex +2)' : ''}` },
     { key: '4', id: 'gear', label: gearId ? `USE GEAR — ${GEAR[gearId].name}: ${GEAR[gearId].use || GEAR[gearId].note}` : 'USE GEAR — (none that helps: find flask/oil/salt/bell/antidote/food)', gearId, disabled: !gearId },
-    { key: '5', id: 'terrain', label: nearHazard ? 'TERRAIN — shove it into the hazard beside it (70%, 6 dmg)' : 'TERRAIN — take high ground: +2 def next hit, blunts leapers/rams', nearHazard },
+    { key: '5', id: 'terrain', label: nearHazard ? `TERRAIN — shove it into the hazard beside it (${hasGear(state, 'grapple') ? '85%, 9 dmg, grapple' : '70%, 6 dmg'})` : 'TERRAIN — take high ground: +2 def next hit, blunts leapers/rams/golems', nearHazard },
     { key: '6', id: 'study', label: foe.marked ? `STUDY — already marked (+${foe.marked}); weakness: ${def.note}` : `STUDY/MARK — learn its weakness, next fight +${markBonus} dmg${hasGear(state, 'spyglass') ? ' (spyglass)' : ''}; it may strike` },
   ];
 }
@@ -98,6 +125,8 @@ export function openEncounter(state, foe) {
     : def.ai === 'caller' ? 'caller whistle' : def.ai === 'leaper' ? 'leaper pounce' : def.ai === 'spitter' ? 'spitter volley'
     : def.ai === 'mimic' ? 'mimic reveal' : def.ai === 'chill' ? 'chill aura' : def.ai === 'hexer' ? 'hex rite'
     : def.ai === 'knockback' ? 'ram charge' : def.ai === 'constrictor' ? 'constrictor coil'
+    : def.ai === 'golem' ? 'golem grind' : def.ai === 'snatcher' ? 'sky snatch' : def.ai === 'siren' ? 'siren song'
+    : def.ai === 'blink' ? 'wisp blink' : def.ai === 'mender' ? 'shaman mending' : def.ai === 'gaze' ? 'basilisk gaze'
     : foe.kind === 'hermit' ? 'hermit trade' : foe.kind === 'mule' || foe.kind === 'goat' ? 'panicked animal'
     : nearHazard ? 'hazard duel' : 'ordinary foe';
   state.encounter = { foe, kind, options: encounterOptions(state, foe) };
@@ -114,6 +143,9 @@ export function resolveEncounter(state, optionId) {
     else if (def.ai === 'armored') dmg = Math.max(1, dmg - 3);
     if (def.ai === 'mirror' && state.equipped.weapon) dmg = Math.max(1, dmg - (GEAR[state.equipped.weapon].atk || 0));
     if ((def.ai === 'charger' || def.ai === 'knockback') && state.equipped.weapon === 'spear') dmg += 3;
+    if ((def.ai === 'charger' || def.ai === 'knockback') && state.equipped.weapon === 'halberd') dmg += 2;
+    if (def.ai === 'golem') dmg = ['mace', 'hammer'].includes(state.equipped.weapon) ? dmg + 4 : Math.max(1, dmg - 3);
+    if (def.ai === 'snatcher' && state.equipped.weapon === 'whip') dmg += 3;
     if (foe.marked) { dmg += foe.marked + (state.equipped.weapon === 'dagger' ? 3 : 0); foe.marked = 0; }
     if (def.ai === 'constrictor' && state.equipped.weapon === 'dagger') dmg += 2;
     foe.hp -= dmg; say(state, `You hit the ${def.name} for ${dmg}.`);
@@ -126,26 +158,27 @@ export function resolveEncounter(state, optionId) {
     if (state.rng.chance(0.5)) foeStrikes(state, foe);
   } else if (optionId === 'flee') {
     p.stamina = Math.max(0, p.stamina - 3);
-    const bonus = (hasGear(state, 'chalk') ? 0.10 : 0) + (p.blessing === 'wind' ? 0.10 : 0);
-    if (state.rng.chance(0.55 + p.stamina / 100 + bonus)) { state.stats.fled++; say(state, `You slip away from the ${def.name}.`); foe.awake = false; }
+    const bonus = (hasGear(state, 'chalk') ? 0.10 : 0) + (hasGear(state, 'feather') ? 0.05 : 0) + (p.blessing === 'wind' ? 0.10 : 0);
+    if (state.rng.chance(0.55 + p.stamina / 100 + bonus)) { state.stats.fled++; say(state, `You slip away from the ${def.name} — spared, not slain.`); foe.awake = false; recordDeed(state, 'spared'); if (state.stats.fled >= 3) unlock(state, 'swift-feet'); }
     else { say(state, 'It cuts off your retreat!'); foeStrikes(state, foe); }
   } else if (optionId === 'bargain') {
     let cost = def.ai === 'bargain' ? 4 : def.ai === 'thief' ? 2 : 5;
     if (p.status?.hex > 0) cost += 2;
     if (p.blessing === 'bell') cost = Math.max(1, cost - 2);
-    if (foe.kind === 'hermit') { say(state, `The hermit repeats the truth: ${state.pass.clue}`); state.stats.bargains++; }
-    else if (p.gold >= cost) { p.gold -= cost; state.stats.bargains++; say(state, `Paid ${cost} gold. The ${def.name} lets you pass.`); foe.hp = 0; foe.bargained = true; }
+    if (foe.kind === 'hermit') { say(state, `The hermit repeats the truth: ${state.pass.clue}`); state.stats.bargains++; recordDeed(state, 'bargains'); }
+    else if (p.gold >= cost) { p.gold -= cost; state.stats.bargains++; say(state, `Paid ${cost} gold. The ${def.name} lets you pass — bargain kept.`); foe.hp = 0; foe.bargained = true; recordDeed(state, 'bargains'); }
     else { say(state, `Not enough gold (${p.gold}/${cost}) — it attacks instead.`); foeStrikes(state, foe); }
   } else if (optionId === 'gear') {
     const id = opt.gearId;
     if (id === 'flask') { consume(state, 'flask'); foe.hp -= 8; say(state, `Ember Flask bursts on the ${def.name} for 8.`); if (foe.hp <= 0) killFoe(state, foe); else foeStrikes(state, foe); }
     else if (id === 'oil') { consume(state, 'oil'); foe.hp -= 6; say(state, `Lamp Oil ignites on the ${def.name} for 6.`); if (foe.hp <= 0) killFoe(state, foe); else foeStrikes(state, foe); }
     else if (id === 'salt') { consume(state, 'salt'); foe.hp -= 10; say(state, `Shrine Salt sears the ${def.name} for 10.`); if (foe.hp <= 0) killFoe(state, foe); else foeStrikes(state, foe); }
-    else if (id === 'bell') { say(state, `The Pilgrim Bell tolls; the ${def.name} calms and wanders off.`); foe.hp = 0; foe.bargained = true; state.stats.bargains++; }
+    else if (id === 'tinderbox') { consume(state, 'tinderbox'); foe.hp -= 5; say(state, `Tinderbox sparks catch on the ${def.name} for 5.`); if (foe.hp <= 0) killFoe(state, foe); else foeStrikes(state, foe); }
+    else if (id === 'bell') { say(state, `The Pilgrim Bell tolls; the ${def.name} calms and wanders off — spared.`); foe.hp = 0; foe.bargained = true; state.stats.bargains++; recordDeed(state, 'spared'); }
     else if (id === 'antidote') { cureStatus(state); say(state, 'Antidote clears your status effects mid-fight.'); foeStrikes(state, foe); }
-    else if (id === 'jerky' || id === 'rations') { consume(state, id); say(state, `You share ${GEAR[id].name}; the ${def.name} loses interest.`); foe.hp = 0; foe.bargained = true; state.stats.bargains++; }
+    else if (id === 'jerky' || id === 'honey' || id === 'rations') { consume(state, id); say(state, `You share ${GEAR[id].name}; the ${def.name} loses interest — spared.`); foe.hp = 0; foe.bargained = true; state.stats.bargains++; recordDeed(state, 'spared'); }
   } else if (optionId === 'terrain') {
-    if (opt.nearHazard && state.rng.chance(0.7)) { foe.hp -= 6; say(state, `Shoved into the hazard! The ${def.name} takes 6.`); if (foe.hp <= 0) killFoe(state, foe); else foeStrikes(state, foe); }
+    if (opt.nearHazard && state.rng.chance(hasGear(state, 'grapple') ? 0.85 : 0.7)) { const shove = hasGear(state, 'grapple') ? 9 : 6; foe.hp -= shove; say(state, `Shoved into the hazard! The ${def.name} takes ${shove}${hasGear(state, 'grapple') ? ' (grapple)' : ''}.`); if (foe.hp <= 0) killFoe(state, foe); else foeStrikes(state, foe); }
     else { p.stamina = Math.max(0, p.stamina - 1); say(state, 'You take the high ground (+2 def); it circles, wary.'); foe.guarded = true; }
   }
   state.encounter = null;
@@ -180,12 +213,28 @@ function foeStrikes(state, foe) {
     if (kin) { kin.awake = true; say(state, `The marmot whistles — a ${ENEMIES[kin.kind].name} answers!`); }
   }
   if (def.ai === 'thief' && p.gold > 0) { const stolen = Math.min(3, p.gold); p.gold -= stolen; say(state, `The ${def.name} snatches ${stolen} gold!`); }
+  if (def.ai === 'snatcher' && state.equipped.weapon !== 'whip' && !hasGear(state, 'feather')) {
+    const lootable = state.gear.filter((id) => GEAR[id]?.slot === 'pack');
+    if (lootable.length) { const taken = lootable[lootable.length - 1]; consume(state, taken); say(state, `The harpy snatches your ${GEAR[taken].name} and climbs (a whip/feather stops it)!`); }
+  }
+  if (def.ai === 'siren' && !hasGear(state, 'bell') && !hasGear(state, 'beads')) { p.stamina = Math.max(0, p.stamina - 4); say(state, 'The siren song drains 4 stamina (bell/beads drown it out).'); }
+  if (def.ai === 'blink' && !foe.marked && !hasGear(state, 'mirror')) {
+    foe.x = Math.max(1, Math.min(W - 2, p.x + (foe.x <= p.x ? -1 : 1))); foe.y = p.y;
+    say(state, 'The wisp blinks to your other side (study/mark or a mirror pins it).');
+  }
+  if (def.ai === 'mender') {
+    const kin = region(state).foes.find((f) => f !== foe && f.hp > 0 && f.hp < ENEMIES[f.kind].hp);
+    if (kin) { kin.hp = Math.min(ENEMIES[kin.kind].hp, kin.hp + 3); say(state, `The shaman mends the ${ENEMIES[kin.kind].name} (+3 HP) — drop the shaman first!`); }
+  }
+  if (def.ai === 'gaze' && !hasGear(state, 'mirror') && state.equipped.armor !== 'pavise') { p.stamina = Math.max(0, p.stamina - 3); say(state, 'The basilisk gaze stiffens you: -3 stamina (mirror/pavise turns it aside).'); }
   say(state, `The ${def.name} hits you for ${dmg}. HP ${Math.max(0, p.hp)}/${p.maxHp}.`);
 }
 function killFoe(state, foe) {
   const def = ENEMIES[foe.kind];
   state.stats.kills++;
   say(state, `The ${def.name} is defeated.`);
+  if (foe.kind === 'golem') unlock(state, 'golem-breaker');
+  if (state.stats.kills >= 10) unlock(state, 'slayer');
   if (def.loot === 'gold') { state.player.gold += 5; say(state, 'You take 5 toll gold.'); }
   else if (GEAR[def.loot] && weight(state) + GEAR[def.loot].wt <= CAPACITY) { state.gear.push(def.loot); say(state, `Loot: ${GEAR[def.loot].name} (${GEAR[def.loot].note}).`); }
   if (foe.quest && state.pass.quest.id === 'beast') completeQuest(state, 'The Called Beast is driven from the pass!');
@@ -195,9 +244,10 @@ export function completeQuest(state, msg) {
   state.phase = 'return';
   say(state, `QUEST DONE: ${msg} Now RETURN to Region 1 — but the pass is changing...`);
   const changes = mutatePassForReturn(state.pass, state.rng);
-  state.banner = 'THE PASS HAS CHANGED — 2 mutations per region (15 kinds) & migrated foes on the way back!';
-  // Log all nine regions' mutation pairs in three compact lines so the panel shows every one.
+  state.banner = 'THE PASS HAS CHANGED — 3 mutations per region (21 kinds), migrated foes, wardens watching!';
+  // Log all nine regions' mutation triples in three compact lines so the panel shows every one.
   for (let i = 0; i < changes.length; i += 3) say(state, 'Changed: ' + changes.slice(i, i + 3).join(' · '));
+  say(state, `The 9 wardens remember ${deedsTotal(state)} deeds in all — each reacts as you re-enter its region.`);
   unlock(state, 'quest-done'); unlock(state, 'changed-pass');
 }
 export function move(state, dx, dy) {
@@ -205,6 +255,12 @@ export function move(state, dx, dy) {
   const p = state.player, nx = p.x + dx, ny = p.y + dy;
   const foe = foeAt(state, nx, ny);
   if (foe) { openEncounter(state, foe); return; }
+  const warden = region(state).warden;
+  if (warden && warden.x === nx && warden.y === ny) {
+    say(state, `Q ${warden.name}, ${warden.title}: "I remember — ${deedLine(state, state.region)}."`);
+    say(state, state.phase === 'return' ? 'On the return pass, wardens aid climbers whose deeds they remember.' : 'Keep bargains, cleanse shrines, spare foes — I count all three.');
+    return;
+  }
   const tile = tileAt(state, nx, ny);
   const def = region(state).def;
   if (tile === def.wall || tile === 'R') {
@@ -241,7 +297,7 @@ function springTrap(state) {
   if (hasGear(state, 'chalk') || hasGear(state, 'spikes')) say(state, `You spot the ${name} (chalk/spikes) and step around it.`);
   else if (trap.kind === 'snare') { p.stamina = Math.max(0, p.stamina - 3); say(state, `Snare trap! -3 stamina struggling free.`); }
   else if (trap.kind === 'pit') { p.hp -= 2; say(state, 'Pit trap! -2 HP climbing out.'); }
-  else if (trap.kind === 'thorn') { if (hasGear(state, 'cloak') || hasGear(state, 'fur')) say(state, 'Thorn trap snags your cloak/fur, no blood.'); else { p.status.bleeding = 3; say(state, 'Thorn trap! Bleeding for 3 turns.'); } }
+  else if (trap.kind === 'thorn') { if (hasGear(state, 'cloak') || hasGear(state, 'fur') || hasGear(state, 'gambeson')) say(state, 'Thorn trap snags your cloak/fur/gambeson, no blood.'); else { p.status.bleeding = 3; say(state, 'Thorn trap! Bleeding for 3 turns.'); } }
   else if (trap.kind === 'dart') { if (state.equipped.armor === 'shield') say(state, 'Dart trap — your shield takes it.'); else { p.hp -= 2; say(state, 'Dart trap! -2 HP.'); } }
   else if (trap.kind === 'rockdrop') { if (hasGear(state, 'mail') || hasGear(state, 'fur')) { p.hp -= 1; say(state, 'Rockdrop trap! Armor/fur softens it to -1 HP.'); } else { p.hp -= 3; say(state, 'Rockdrop trap! -3 HP.'); } }
   else if (trap.kind === 'bellwire') { r.foes.forEach((f) => { f.awake = true; }); say(state, 'Bellwire trap! Every foe here wakes.'); }
@@ -255,8 +311,9 @@ function visitShrineOrLore(state) {
     p.blessing = id; p.status.blessed = hasGear(state, 'beads') ? 24 : 16;
     if (id === 'wind') p.stamina = Math.min(24, p.stamina + 6);
     if (id === 'sun') { p.hp = Math.min(p.maxHp, p.hp + 8); p.status.chill = 0; p.status.hex = 0; }
-    say(state, `Shrine: ${label} (blessed ${p.status.blessed} turns).`);
+    say(state, `Shrine cleansed: ${label} (blessed ${p.status.blessed} turns).`);
     unlock(state, 'shrine-blessed');
+    recordDeed(state, 'shrines');
   }
   if (r.lore && !r.lore.read && r.lore.x === p.x && r.lore.y === p.y) {
     r.lore.read = true; state.stats.lore++;
@@ -268,7 +325,7 @@ function applyTile(state, tile) {
   const p = state.player, def = region(state).def, gate = def.gate;
   if ('~%*x=o'.includes(tile)) {
     if (tile === '~' && !hasGear(state, 'rope') && !hasGear(state, 'chalk')) { p.hp -= 2; say(state, 'Deep water sweeps you: -2 HP. A Ford Rope (or chalk-marked ford) gates this.'); }
-    else if (tile === '=' && !hasGear(state, 'crampons') && !hasGear(state, 'spikes')) { p.x = Math.max(1, Math.min(W - 2, p.x + 1)); say(state, 'Black ice! You slide east. Crampons/spikes would grip.'); }
+    else if (tile === '=' && !hasGear(state, 'crampons') && !hasGear(state, 'spikes') && !hasGear(state, 'snowshoes')) { p.x = Math.max(1, Math.min(W - 2, p.x + 1)); say(state, 'Black ice! You slide east. Crampons/spikes/snowshoes would grip.'); }
     else if (tile === 'x' && !hasGear(state, 'cloak') && !hasGear(state, 'fur')) { p.hp -= 1; say(state, 'Ash burns: -1 HP. An Ash Cloak/fur gates this.'); }
     else { p.stamina = Math.max(0, p.stamina - 1); say(state, 'Rough ground costs stamina.'); }
   }
@@ -291,6 +348,7 @@ function pickup(state) {
   if (item.id === 'gold') { p.gold += 6; r.items.splice(idx, 1); say(state, 'Picked up Toll Gold (+6). Bargains just got cheaper than fights.'); return; }
   if (weight(state) + g.wt > CAPACITY) { say(state, `Pack full (${weight(state)}/${CAPACITY} wt): ${g.name} left behind — drop something (D) or choose.`); return; }
   r.items.splice(idx, 1); state.gear.push(item.id); state.stats.gearFound++;
+  if (state.stats.gearFound >= 10) unlock(state, 'pack-rat');
   if (['weapon', 'armor', 'tool', 'charm'].includes(g.slot) && !state.equipped[g.slot]) state.equipped[g.slot] = item.id;
   say(state, `Gear found: ${g.name} [${g.slot}, wt ${g.wt}] — ${g.note}. Weight ${weight(state)}/${CAPACITY}.`);
 }
@@ -302,6 +360,21 @@ function enterRegion(state, idx, from) {
   state.player.y = from === 'west' ? r.entryY : r.exitY;
   state.banner = `Region ${idx + 1}/9 — ${r.def.name} (${r.def.biome})${r.changed.length ? ' — CHANGED: ' + r.changed.join(', ') : ''}`;
   say(state, state.banner + (r.def.gate ? `. Gate: ${r.def.gate.label}.` : '.'));
+  // Return-pass warden reaction: aid scales with the deeds this warden remembers.
+  if (state.phase === 'return' && r.warden && !r.warden.reacted) {
+    r.warden.reacted = true;
+    const d = state.deeds[idx], total = d.bargains + d.shrines + d.spared;
+    if (total >= 2) {
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 4);
+      state.player.stamina = Math.min(24, state.player.stamina + 6);
+      say(state, `${r.warden.name} remembers your deeds (${deedLine(state, idx)}) and aids you: +4 HP, +6 stamina.`);
+    } else if (total === 1) {
+      state.player.gold += 3;
+      say(state, `${r.warden.name} remembers one deed (${deedLine(state, idx)}) and slips you 3 gold.`);
+    } else {
+      say(state, `${r.warden.name} remembers nothing of you (${deedLine(state, idx)}) and watches, wary.`);
+    }
+  }
   if (idx >= 2) unlock(state, 'first-steps');
   if (idx >= 4) unlock(state, 'halfway');
   if (idx >= 8) unlock(state, 'summit');
@@ -334,7 +407,9 @@ function endTurn(state) {
     if (!foe.awake) continue;
     const def = ENEMIES[foe.kind];
     if (dist === 1) { foeStrikes(state, foe); continue; }
-    if ((def.ai === 'ranged' || def.ai === 'spitter' || def.ai === 'hexer') && dist <= 3) { foeStrikes(state, foe); continue; }
+    if ((def.ai === 'ranged' || def.ai === 'spitter' || def.ai === 'hexer' || def.ai === 'siren' || def.ai === 'gaze') && dist <= 3) { foeStrikes(state, foe); continue; }
+    if (def.ai === 'mender' && dist <= 4) { foeStrikes(state, foe); continue; }
+    if (def.ai === 'blink' && dist === 2 && !foe.marked) { foeStrikes(state, foe); continue; }
     if (def.ai === 'leaper' && dist === 2) { foeStrikes(state, foe); continue; }
     if (def.ai === 'thief' && dist <= 2 && p.gold > 0) { foeStrikes(state, foe); continue; }
     const stepX = Math.sign(p.x - foe.x), stepY = Math.sign(p.y - foe.y);
@@ -353,6 +428,8 @@ export function usePackItem(state) {
   const afflicted = ['venom', 'chill', 'hex', 'bleeding'].some((k) => p.status?.[k] > 0);
   if (hasGear(state, 'antidote') && afflicted) { cureStatus(state); say(state, 'Toad Antidote: status effects cleared.'); }
   else if (hasGear(state, 'herbs') && p.hp < p.maxHp) { consume(state, 'herbs'); p.hp = Math.min(p.maxHp, p.hp + 6); say(state, 'Pass Herbs: +6 HP.'); }
+  else if (hasGear(state, 'honey') && p.hp < p.maxHp) { consume(state, 'honey'); p.hp = Math.min(p.maxHp, p.hp + 5); say(state, 'Pine Honey Cake: +5 HP.'); }
+  else if (hasGear(state, 'waterskin')) { consume(state, 'waterskin'); p.stamina = Math.min(24, p.stamina + 6); p.status.chill = 0; say(state, 'Ford Waterskin: +6 stamina, chill cleared.'); }
   else if (hasGear(state, 'jerky')) { consume(state, 'jerky'); p.hp = Math.min(p.maxHp, p.hp + 3); p.stamina = Math.min(24, p.stamina + 4); say(state, 'Marmot Jerky: +3 HP, +4 stamina.'); }
   else if (hasGear(state, 'rations')) { consume(state, 'rations'); p.stamina = Math.min(24, p.stamina + 8); say(state, 'Trail Rations: +8 stamina.'); }
   else if (hasGear(state, 'blanket')) { p.hp = Math.min(p.maxHp, p.hp + 4); say(state, 'You rest under the Wool Blanket: +4 HP, time passes.'); }
@@ -402,7 +479,8 @@ function finishReport(state, outcome) {
     region: state.region + 1, kills: state.stats.kills, bargains: state.stats.bargains, fled: state.stats.fled,
     gearFound: state.stats.gearFound, weight: weight(state), history: meta.history, best: meta.best,
     studied: state.stats.studied, crafted: state.stats.crafted, lore: state.stats.lore,
-    traps: state.stats.traps, shrines: state.stats.shrines };
+    traps: state.stats.traps, shrines: state.stats.shrines, spared: state.stats.spared,
+    deeds: state.deeds.map((d) => ({ ...d })), deedsTotal: deedsTotal(state) };
 }
 function die(state) {
   state.phase = 'dead';
@@ -415,6 +493,7 @@ function winRun(state) {
   if (weight(state) < 8) unlock(state, 'light-pack');
   if (state.stats.lowestHp >= 5) unlock(state, 'no-death');
   if (state.stats.bargains >= 3) unlock(state, 'bargainer');
+  if (deedsTotal(state) >= 9) unlock(state, 'homecoming');
   say(state, 'You return through the changed pass. The quest is complete.');
   finishReport(state, 'RETURNED ALIVE — quest complete');
 }
