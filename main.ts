@@ -1,53 +1,37 @@
-// When the Mountain Calls — hand-in packer written for this entry.
-// The sandbox runs this file once with no network: it stages the static
-// game plus its four screenshots into the output folder, then asks the
-// vendored dossier library to describe exactly what was staged, so the
-// gate can rebuild the same dossier byte for byte and compare.
+// Hand-in packer for the mountain pass: stage the playable tree plus its
+// four renders, then let the house library seal them into dossier.json.
+import { cpSync as mirrorTree, mkdirSync as ensureDir, writeFileSync as spillBytes } from 'node:fs';
+import { dirname as parentOf, join as stitchPath, resolve as absolutize } from 'node:path';
+import { fileURLToPath as pathOfThisFile } from 'node:url';
+import { buildDossier as sealDossier } from './vendor/makefun-game.ts';
 
-import { cpSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { buildDossier } from './vendor/makefun-game.ts';
+const packerHome = parentOf(pathOfThisFile(import.meta.url));
+const requestedZone = process.env.MAKEFUN_OUTPUT_DIR?.trim();
+const dropZone = absolutize(requestedZone ? requestedZone : '/output');
 
-const entryDir = dirname(fileURLToPath(import.meta.url));
-const stagedFolders = ['game', 'screenshots'] as const;
-
-// Caps sealed by this bounty's gate (see RULES.txt, dossier section).
-const gateCaps = {
-  text_max_bytes: 163840,
-  screenshots: { max: 4, max_bytes: 262144 },
+// Gate ceilings for this bounty, spelled out so a cap breach fails here
+// with the library's own message instead of silently at grading time.
+const gateCeilings = {
+  text_max_bytes: 160 * 1024,
+  screenshots: { max: 4, max_bytes: 256 * 1024 },
   game_max_files: 993,
-  game_max_bytes: 50331648,
+  game_max_bytes: 48 * 1024 * 1024,
+  game_path_max_bytes: 1000,
 };
 
-function outputRoot(): string {
-  const fromEnv = process.env.MAKEFUN_OUTPUT_DIR;
-  return fromEnv && fromEnv.length > 0 ? fromEnv : '/output';
+function stageFolder(folderName: string): void {
+  const fromHere = stitchPath(packerHome, folderName);
+  const toThere = stitchPath(dropZone, folderName);
+  mirrorTree(fromHere, toThere, { recursive: true, dereference: false });
 }
 
-function stageFolder(name: string, destination: string): number {
-  const source = join(entryDir, name);
-  if (!existsSync(source)) {
-    throw new Error(`mountain hand-in: missing ${name}/ beside main.ts`);
-  }
-  cpSync(source, join(destination, name), { recursive: true });
-  return readdirSync(join(destination, name)).length;
-}
+ensureDir(dropZone, { recursive: true });
+for (const payload of ['game', 'screenshots']) stageFolder(payload);
 
-function packMountainEntry(): void {
-  const destination = outputRoot();
-  mkdirSync(destination, { recursive: true });
-  const [gameEntries, shotEntries] = stagedFolders.map((folder) =>
-    stageFolder(folder, destination),
-  );
-  if (shotEntries < 3 || shotEntries > 4) {
-    throw new Error(`mountain hand-in: expected 3-4 screenshots, staged ${shotEntries}`);
-  }
-  const dossierBytes = buildDossier(destination, gateCaps);
-  writeFileSync(join(destination, 'dossier.json'), dossierBytes);
-  console.log(
-    `mountain hand-in staged: game entries=${gameEntries} screenshots=${shotEntries} dossier=${dossierBytes.length}B`,
-  );
+const sealedBytes = sealDossier(packerHome, gateCeilings);
+const dossierCeiling = 1536 * 1024; // 1.5 MiB, the platform's dossier cap
+if (sealedBytes.length > dossierCeiling) {
+  throw new Error(`dossier weighs ${sealedBytes.length} B, past the ${dossierCeiling} B ceiling`);
 }
-
-packMountainEntry();
+spillBytes(stitchPath(dropZone, 'dossier.json'), sealedBytes);
+console.log(`mountain hand-in staged: dossier.json ${sealedBytes.length} bytes -> ${dropZone}`);
